@@ -20,7 +20,7 @@ router = Router()
 
 def is_admin(user_id: int) -> bool:
     """Проверка, является ли пользователь администратором"""
-    return user_id in settings.ADMIN_IDS
+    return user_id in settings.admin_ids_list
 
 
 @router.message(Command("admin"))

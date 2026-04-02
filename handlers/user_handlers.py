@@ -233,7 +233,7 @@ async def check_payment(callback: CallbackQuery, session: AsyncSession, bot: Bot
                 )
                 
                 # Уведомляем администратора
-                for admin_id in settings.ADMIN_IDS:
+                for admin_id in settings.admin_ids_list:
                     try:
                         await bot.send_message(
                             admin_id,
@@ -256,7 +256,7 @@ async def check_payment(callback: CallbackQuery, session: AsyncSession, bot: Bot
                 )
                 
                 # Уведомляем администратора о необходимости выдачи кода
-                for admin_id in settings.ADMIN_IDS:
+                for admin_id in settings.admin_ids_list:
                     try:
                         await bot.send_message(
                             admin_id,

@@ -2,13 +2,14 @@
 Конфигурация бота для продажи подарочных карт Apple ID
 """
 from pydantic_settings import BaseSettings
+from pydantic import field_validator
 from typing import List
 
 
 class Settings(BaseSettings):
     # Telegram Bot
     BOT_TOKEN: str = "YOUR_BOT_TOKEN_HERE"
-    ADMIN_IDS: List[int] = [123456789]  # ID администраторов
+    ADMIN_IDS: str = "123456789"  # ID администраторов через запятую
     
     # Database
     DATABASE_URL: str = "sqlite:///database/bot.db"
@@ -26,6 +27,16 @@ class Settings(BaseSettings):
     CURRENCY_RUB: str = "RUB"
     CURRENCY_USD: str = "USD"
     CURRENCY_TRY: str = "TRY"
+    
+    @property
+    def admin_ids_list(self) -> List[int]:
+        """Преобразует строку ADMIN_IDS в список целых чисел"""
+        if not self.ADMIN_IDS:
+            return []
+        try:
+            return [int(x.strip()) for x in self.ADMIN_IDS.split(",") if x.strip()]
+        except ValueError:
+            return []
     
     class Config:
         env_file = ".env"
