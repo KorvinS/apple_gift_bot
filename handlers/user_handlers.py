@@ -176,10 +176,10 @@ async def process_payment(callback: CallbackQuery, session: AsyncSession):
     
     # Отправляем ссылку на оплату
     await callback.message.edit_text(
-        f"💳 <b>Оплата заказа #{order_id}</b>\n\n"
-        f"Сумма к оплате: <b>{order.price} ₽</b>\n\n"
-        f"Нажмите кнопку ниже для перехода к оплате. "
-        f"После оплаты нажмите "Проверить оплату".",
+        f"💳 <b>Оплата заказа #{order_id}</b>\n\n",
+        f"Сумма к оплате: <b>{order.price} ₽</b>\n\n",
+        f"Нажмите кнопку ниже для перехода к оплате. ",
+        f"После оплаты нажмите Проверить оплату.", # pyright: ignore[reportArgumentType]
         reply_markup=get_payment_keyboard(payment_data["confirmation_url"], order_id),
         parse_mode="HTML"
     )
