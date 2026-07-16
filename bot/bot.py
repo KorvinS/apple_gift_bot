@@ -9,7 +9,7 @@ from aiogram.enums import ParseMode
 from config.settings import settings
 from database import init_db
 from handlers import user_router, admin_router
-from bot.middleware import DatabaseMiddleware, CallbackDatabaseMiddleware
+from bot.middleware import DatabaseMiddleware
 
 # Настройка логирования
 logging.basicConfig(
@@ -33,7 +33,7 @@ async def main():
     
     # Регистрация middleware
     dp.message.middleware(DatabaseMiddleware())
-    dp.callback_query.middleware(CallbackDatabaseMiddleware())
+    dp.callback_query.middleware(DatabaseMiddleware())
     
     # Регистрация роутеров
     dp.include_router(user_router)

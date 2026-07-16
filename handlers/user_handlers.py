@@ -3,8 +3,7 @@
 """
 from aiogram import Router, F, Bot
 from aiogram.types import Message, CallbackQuery
-from aiogram.filters import CommandStart, Command
-from aiogram.fsm.context import FSMContext
+from aiogram.filters import CommandStart
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from config.settings import MESSAGES, GIFT_CARDS, settings
@@ -28,6 +27,8 @@ from utils import (
     mark_card_as_sold
 )
 from utils.payment import create_payment_func, check_payment_func
+from utils.presentation import get_order_status_emoji
+from utils.telegram import send_message_to_users
 
 router = Router()
 
@@ -36,7 +37,7 @@ router = Router()
 async def cmd_start(message: Message, session: AsyncSession):
     """Обработчик команды /start"""
     # Создаём или получаем пользователя
-    user = await get_or_create_user(
+    await get_or_create_user(
         session=session,
         telegram_id=message.from_user.id,
         username=message.from_user.username,
@@ -176,10 +177,10 @@ async def process_payment(callback: CallbackQuery, session: AsyncSession):
     
     # Отправляем ссылку на оплату
     await callback.message.edit_text(
-        f"💳 <b>Оплата заказа #{order_id}</b>\n\n",
-        f"Сумма к оплате: <b>{order.price} ₽</b>\n\n",
-        f"Нажмите кнопку ниже для перехода к оплате. ",
-        f"После оплаты нажмите Проверить оплату.", # pyright: ignore[reportArgumentType]
+        f"💳 <b>Оплата заказа #{order_id}</b>\n\n"
+        f"Сумма к оплате: <b>{order.price} ₽</b>\n\n"
+        "Нажмите кнопку ниже для перехода к оплате. "
+        "После оплаты нажмите Проверить оплату.",
         reply_markup=get_payment_keyboard(payment_data["confirmation_url"], order_id),
         parse_mode="HTML"
     )
@@ -233,18 +234,14 @@ async def check_payment(callback: CallbackQuery, session: AsyncSession, bot: Bot
                 )
                 
                 # Уведомляем администратора
-                for admin_id in settings.admin_ids_list:
-                    try:
-                        await bot.send_message(
-                            admin_id,
-                            f"✅ <b>Новая продажа!</b>\n\n"
-                            f"Заказ: #{order_id}\n"
-                            f"Пользователь: @{callback.from_user.username or callback.from_user.id}\n"
-                            f"Сумма: {order.price} ₽",
-                            parse_mode="HTML"
-                        )
-                    except Exception as e:
-                        print(f"Ошибка отправки уведомления админу: {e}")
+                await send_message_to_users(
+                    bot,
+                    settings.admin_ids_list,
+                    f"✅ <b>Новая продажа!</b>\n\n"
+                    f"Заказ: #{order_id}\n"
+                    f"Пользователь: @{callback.from_user.username or callback.from_user.id}\n"
+                    f"Сумма: {order.price} ₽",
+                )
             else:
                 # Карты закончились - отправляем в поддержку
                 await callback.message.edit_text(
@@ -256,19 +253,15 @@ async def check_payment(callback: CallbackQuery, session: AsyncSession, bot: Bot
                 )
                 
                 # Уведомляем администратора о необходимости выдачи кода
-                for admin_id in settings.admin_ids_list:
-                    try:
-                        await bot.send_message(
-                            admin_id,
-                            f"⚠️ <b>Требуется выдача кода!</b>\n\n"
-                            f"Заказ: #{order_id}\n"
-                            f"Регион: {order.region}\n"
-                            f"Номинал: {order.amount}\n"
-                            f"Пользователь: @{callback.from_user.username or callback.from_user.id}",
-                            parse_mode="HTML"
-                        )
-                    except Exception as e:
-                        print(f"Ошибка отправки уведомления админу: {e}")
+                await send_message_to_users(
+                    bot,
+                    settings.admin_ids_list,
+                    f"⚠️ <b>Требуется выдача кода!</b>\n\n"
+                    f"Заказ: #{order_id}\n"
+                    f"Регион: {order.region}\n"
+                    f"Номинал: {order.amount}\n"
+                    f"Пользователь: @{callback.from_user.username or callback.from_user.id}",
+                )
         else:
             # Заказ уже завершён - показываем код снова
             success_text = MESSAGES["payment_success"].format(code=order.gift_card_code)
@@ -316,13 +309,7 @@ async def my_orders(callback: CallbackQuery, session: AsyncSession):
     orders_text = MESSAGES["my_orders"] + "\n"
     
     for order in orders[:10]:  # Показываем последние 10 заказов
-        status_emoji = {
-            "pending": "⏳",
-            "waiting_payment": "💳",
-            "paid": "✅",
-            "completed": "🎁",
-            "cancelled": "❌"
-        }.get(order.status, "❓")
+        status_emoji = get_order_status_emoji(order.status)
         
         region_name = GIFT_CARDS.get(order.region, {}).get("name", order.region)
         

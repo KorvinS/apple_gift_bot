@@ -1,4 +1,4 @@
 from .bot import main
-from .middleware import DatabaseMiddleware, CallbackDatabaseMiddleware
+from .middleware import DatabaseMiddleware
 
-__all__ = ["main", "DatabaseMiddleware", "CallbackDatabaseMiddleware"]
+__all__ = ["main", "DatabaseMiddleware"]
