@@ -1,15 +1,18 @@
 """
 Обработчики команд администратора
 """
-from aiogram import Router, F, Bot
-from aiogram.types import Message, CallbackQuery
+from aiogram import Router, Bot
+from aiogram.types import Message
 from aiogram.filters import Command
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from config.settings import settings, GIFT_CARDS
+from config.settings import settings, GIFT_CARDS, MESSAGES
+from keyboards import get_back_to_main_keyboard
+from models import User, Order
+from utils.presentation import get_order_status_emoji
 from utils import (
     add_gift_card,
-    get_all_cards,
     get_available_cards_count,
     get_order_by_id,
     complete_order
@@ -118,10 +121,6 @@ async def cmd_stats(message: Message, session: AsyncSession):
     if not is_admin(message.from_user.id):
         return
     
-    from utils import get_user_by_telegram_id
-    from sqlalchemy import func, select
-    from models import User, Order
-    
     # Получаем статистику
     result = await session.execute(select(func.count()).select_from(User))
     total_users = result.scalar()
@@ -178,9 +177,6 @@ async def cmd_orders(message: Message, session: AsyncSession):
     if not is_admin(message.from_user.id):
         return
     
-    from sqlalchemy import select
-    from models import Order
-    
     result = await session.execute(
         select(Order).order_by(Order.created_at.desc()).limit(10)
     )
@@ -193,13 +189,7 @@ async def cmd_orders(message: Message, session: AsyncSession):
     orders_text = "📦 <b>Последние заказы:</b>\n\n"
     
     for order in orders:
-        status_emoji = {
-            "pending": "⏳",
-            "waiting_payment": "💳",
-            "paid": "✅",
-            "completed": "🎁",
-            "cancelled": "❌"
-        }.get(order.status, "❓")
+        status_emoji = get_order_status_emoji(order.status)
         
         orders_text += (
             f"{status_emoji} <b>#{order.order_id}</b>\n"
@@ -213,7 +203,7 @@ async def cmd_orders(message: Message, session: AsyncSession):
 
 
 @router.message(Command("manualpay"))
-async def cmd_manual_pay(message: Message, session: AsyncSession):
+async def cmd_manual_pay(message: Message, session: AsyncSession, bot: Bot):
     """Ручная выдаска кода после оплаты"""
     if not is_admin(message.from_user.id):
         return
@@ -246,12 +236,6 @@ async def cmd_manual_pay(message: Message, session: AsyncSession):
     await complete_order(session, order_id, code)
     
     # Отправляем код пользователю
-    from aiogram import Bot
-    from config.settings import MESSAGES
-    from keyboards import get_back_to_main_keyboard
-    
-    bot = Bot.get_current()
-    
     try:
         await bot.send_message(
             order.user_id,

@@ -1,12 +1,17 @@
 """
 Утилиты для работы с базой данных
 """
-from sqlalchemy import select, and_, update
+from sqlalchemy import select, and_
 from sqlalchemy.ext.asyncio import AsyncSession
 from models import User, Order, GiftCard
 from typing import Optional, List
 import uuid
 from datetime import datetime
+
+
+async def _commit_and_refresh(session: AsyncSession, instance) -> None:
+    await session.commit()
+    await session.refresh(instance)
 
 
 # ============ USERS ============
@@ -34,8 +39,7 @@ async def create_user(
         last_name=last_name
     )
     session.add(user)
-    await session.commit()
-    await session.refresh(user)
+    await _commit_and_refresh(session, user)
     return user
 
 
@@ -74,8 +78,7 @@ async def create_order(
         status="pending"
     )
     session.add(order)
-    await session.commit()
-    await session.refresh(order)
+    await _commit_and_refresh(session, order)
     return order
 
 
@@ -111,8 +114,7 @@ async def update_order_status(
             order.payment_id = payment_id
         if status == "paid":
             order.paid_at = datetime.now()
-        await session.commit()
-        await session.refresh(order)
+        await _commit_and_refresh(session, order)
     return order
 
 
@@ -126,8 +128,7 @@ async def complete_order(
     if order:
         order.status = "completed"
         order.gift_card_code = gift_card_code
-        await session.commit()
-        await session.refresh(order)
+        await _commit_and_refresh(session, order)
     return order
 
 
@@ -147,8 +148,7 @@ async def add_gift_card(
         is_sold=False
     )
     session.add(card)
-    await session.commit()
-    await session.refresh(card)
+    await _commit_and_refresh(session, card)
     return card
 
 
@@ -163,7 +163,7 @@ async def get_available_card(
             and_(
                 GiftCard.region == region,
                 GiftCard.amount == amount,
-                GiftCard.is_sold == False
+                GiftCard.is_sold.is_(False)
             )
         )
     )
@@ -184,8 +184,7 @@ async def mark_card_as_sold(
         card.is_sold = True
         card.order_id = order_id
         card.sold_at = datetime.now()
-        await session.commit()
-        await session.refresh(card)
+        await _commit_and_refresh(session, card)
     return card
 
 
@@ -206,7 +205,7 @@ async def get_available_cards_count(
             and_(
                 GiftCard.region == region,
                 GiftCard.amount == amount,
-                GiftCard.is_sold == False
+                GiftCard.is_sold.is_(False)
             )
         )
     )

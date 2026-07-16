@@ -2,7 +2,6 @@
 Конфигурация бота для продажи подарочных карт Apple ID
 """
 from pydantic_settings import BaseSettings
-from pydantic import field_validator
 from typing import List
 
 
