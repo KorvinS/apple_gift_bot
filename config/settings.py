@@ -8,8 +8,8 @@ from typing import List
 
 class Settings(BaseSettings):
     # Telegram Bot
-    BOT_TOKEN: str = "YOUR_BOT_TOKEN_HERE"
-    ADMIN_IDS: str = "123456789"  # ID администраторов через запятую
+    BOT_TOKEN: str = ""
+    ADMIN_IDS: str = ""  # ID администраторов через запятую
     
     # Database
     DATABASE_URL: str = "sqlite:///database/bot.db"
