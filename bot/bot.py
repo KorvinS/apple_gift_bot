@@ -21,7 +21,17 @@ logger = logging.getLogger(__name__)
 
 async def main():
     """Главная функция запуска бота"""
-    
+
+    # Проверка обязательной конфигурации
+    if not settings.BOT_TOKEN:
+        raise RuntimeError(
+            "BOT_TOKEN не задан. Укажите его в .env или переменных окружения."
+        )
+    if not settings.admin_ids_list:
+        logger.warning(
+            "ADMIN_IDS не заданы — админ-команды недоступны никому."
+        )
+
     # Инициализация базы данных
     logger.info("Инициализация базы данных...")
     await init_db()

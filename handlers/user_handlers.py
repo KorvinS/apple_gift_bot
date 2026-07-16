@@ -92,8 +92,16 @@ async def select_region(callback: CallbackQuery):
 @router.callback_query(F.data.startswith("amount:"))
 async def select_amount(callback: CallbackQuery, session: AsyncSession):
     """Выбор номинала - создание заказа"""
-    _, region, amount = callback.data.split(":")
-    amount = float(amount)
+    parts = callback.data.split(":")
+    if len(parts) != 3:
+        await callback.answer("❌ Некорректный запрос", show_alert=True)
+        return
+    _, region, amount_raw = parts
+    try:
+        amount = float(amount_raw)
+    except ValueError:
+        await callback.answer("❌ Некорректный номинал", show_alert=True)
+        return
     
     # Получаем цену
     card_data = GIFT_CARDS.get(region, {}).get("cards", {}).get(amount)
